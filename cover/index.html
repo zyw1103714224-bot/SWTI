@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SWTI 摇摆舞人格测试</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<div class="party" aria-hidden="true"></div>
+<div class="film" aria-hidden="true"><div class="track"></div></div>
+<section>
+<h1><span>SWTI</span>摇摆舞人格测试</h1>
+<p>测一测你在摇摆舞圈子中的形象</p>
+<a href="#" id="start-test">点击测试<svg viewBox="0 0 38 18" aria-hidden="true"><path d="M0 9H36M26 1Q29 8 37 9Q29 10 26 17" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a>
+</section>
+<footer>@Kira's AI Studio</footer>
+</main>
+<script>
+document.querySelector("#start-test").addEventListener("click",e=>{e.preventDefault();parent.postMessage({type:"start-swti"},location.origin === "null" ? "*" : location.origin)});
+const f=document.querySelector('.film'),track=f.firstElementChild;
+let roles=[1,2,5,6,7,8,3,4,10,9,11,0];
+track.innerHTML=roles.concat(roles,roles).map(i=>'<div><img alt="" src="'+i+'.webp"></div>').join('');
+let rects=[...track.children],W,step,last=0,phase=0;
+function size(){W=innerWidth;step=rects[0].offsetWidth;draw()}
+function draw(){let x=phase*step;f.style.setProperty('--move',(-phase*parseFloat(getComputedStyle(f,':before').height)*2.25*8)+'px');track.style.transform='translate3d('+(-12.5*step-x)+'px,0,0)';
+rects.forEach((el,i)=>{let dist=Math.abs((i-12)*step-x),k=Math.max(0,Math.min(1,(dist/step-.12)/1.05));if(dist>W*.55+step)return;el.style.filter='grayscale('+k+')';el.style.opacity=1-.31*k})}
+function tick(t){phase=(phase+Math.min(65,t-last)/5200)%12;last=t;draw();requestAnimationFrame(tick)}
+size();addEventListener('resize',size);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(tick);
+</script></html>
