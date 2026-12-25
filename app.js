@@ -97,9 +97,8 @@
   function showResults() {
     const result=evaluate(answers);
     document.body.className = 'result-page';
-    root.innerHTML=`<section class="results"><div id="result-capture">${result.rows.map(card).join('')}</div><div class="poster-view" hidden><img class="poster-image" alt="SWTI 测试结果，可长按保存"></div><footer>基于荣格八维人格理论分析</footer><div class="result-actions"><button id="save-result">保存结果为图片</button><button id="restart">再测一次</button></div></section>`;
+    root.innerHTML=`<section class="results"><div id="result-capture">${result.rows.map(card).join('')}</div><div class="poster-view" hidden><img class="poster-image" alt="SWTI 测试结果，可长按保存"></div><p class="poster-hint">长按页面可保存图片</p><footer>基于荣格八维人格理论分析</footer><div class="result-actions"><button id="restart">再测一次</button></div></section>`;
     document.querySelector('#restart').onclick = () => { if(posterUrl && posterUrl.startsWith('blob:')) URL.revokeObjectURL(posterUrl); posterUrl=null;posterTask=null;answers=Array(14).fill(null); current=0; renderQuestion(); };
-    document.querySelector('#save-result').onclick = saveResult;
     fitResultHeadlines();
     focusTop();
     const capture=document.querySelector('#result-capture');
@@ -116,7 +115,9 @@
   async function makePoster(capture) {
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      await Promise.all(Array.from(capture.querySelectorAll('img')).map(img => img.decode ? img.decode().catch(()=>{}) : Promise.resolve()));
+      const images=Array.from(capture.querySelectorAll('img'));
+      await Promise.all(images.map(img => img.decode ? img.decode().catch(()=>{}) : Promise.resolve()));
+      if(images.some(img=>!img.complete || img.naturalWidth===0)) throw new Error('人物图片加载失败');
       const canvas=await html2canvas(capture, {
         backgroundColor:'#eee7de',scale:2,useCORS:true,
         onclone: doc => {
@@ -141,20 +142,6 @@
       const view=document.querySelector('.poster-view');view.querySelector('img').src=url;view.hidden=false;capture.hidden=true;
       return url;
     } catch(error) {console.error('结果图片生成失败',error);return null;}
-  }
-  async function saveResult() {
-    const button=document.querySelector('#save-result');button.disabled=true;
-    try {
-      const url=posterUrl || await posterTask;
-      if(!url) throw new Error('图片生成失败');
-      if(/MicroMessenger/i.test(navigator.userAgent)){
-        const img=document.querySelector('.poster-image');img.scrollIntoView({behavior:'smooth',block:'center'});
-        let tip=document.querySelector('.save-hint');if(!tip){tip=document.createElement('div');tip.className='save-hint';tip.setAttribute('role','status');document.body.appendChild(tip)}
-        tip.textContent='请长按结果图片，选择保存到手机';tip.classList.add('show');clearTimeout(window.swtiSaveHintTimer);window.swtiSaveHintTimer=setTimeout(()=>tip.classList.remove('show'),5000);return;
-      }
-      const link=document.createElement('a');link.href=url;link.download='SWTI测试结果.png';document.body.appendChild(link);link.click();link.remove();
-    } catch(error) {console.error('保存结果失败',error);alert('保存失败，请重试。');}
-    finally {if(button.isConnected)button.disabled=false;}
   }
   function fitResultHeadlines() {
     document.querySelectorAll('.result-english').forEach(el => {
