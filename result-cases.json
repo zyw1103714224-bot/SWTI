@@ -1,0 +1,110 @@
+{
+  "singles": [
+    [
+      "Boss霸总",
+      "BCAACDCBABDCBA"
+    ],
+    [
+      "MIMI猫猫",
+      "CBDCACBABBDADB"
+    ],
+    [
+      "hot nerd",
+      "CCBADBDDBCADCB"
+    ],
+    [
+      "Muse缪斯",
+      "BDCBCDACDABCCA"
+    ],
+    [
+      "fairy精灵",
+      "CDCCCADACACDBC"
+    ],
+    [
+      "Rizz-er 魅魔",
+      "CADCADBEDDBAAB"
+    ],
+    [
+      "dreamer绘梦师",
+      "AADBBCDCCDBDAC"
+    ],
+    [
+      "nurse暖宝宝",
+      "BCCAADADABBBBB"
+    ],
+    [
+      "witch女巫",
+      "CBBBCADBBCBACC"
+    ],
+    [
+      "xpert大佬",
+      "CBCDBCDEBDBCBC"
+    ],
+    [
+      "鸡排哥",
+      "BCBADCBBBABDAA"
+    ],
+    [
+      "tree贤者",
+      "ADAADCCCDDCDDD"
+    ]
+  ],
+  "pairs": [
+    [
+      "Rizz-er 魅魔|nurse暖宝宝",
+      "BDDAADAAAACAAA"
+    ],
+    [
+      "鸡排哥|hot nerd",
+      "DCAAABAAAABBAB"
+    ],
+    [
+      "Rizz-er 魅魔|MIMI猫猫",
+      "AABAACAAAADDAC"
+    ],
+    [
+      "鸡排哥|Boss霸总",
+      "CBBAAAAAAAACAD"
+    ],
+    [
+      "xpert大佬|hot nerd",
+      "DCABBBBBBBBBBB"
+    ],
+    [
+      "nurse暖宝宝|MIMI猫猫",
+      "AACBBCBBBBDDBC"
+    ],
+    [
+      "xpert大佬|Boss霸总",
+      "CABBBABBBBACBD"
+    ],
+    [
+      "fairy精灵|Muse缪斯",
+      "BBBCCDAACCCACA"
+    ],
+    [
+      "witch女巫|hot nerd",
+      "DACCCBAACCBBCB"
+    ],
+    [
+      "fairy精灵|dreamer绘梦师",
+      "ACACCCAACCDDCC"
+    ],
+    [
+      "witch女巫|Boss霸总",
+      "CDDCCAAACCACCD"
+    ],
+    [
+      "tree贤者|Muse缪斯",
+      "BCADDDAADDCADA"
+    ],
+    [
+      "tree贤者|dreamer绘梦师",
+      "ABBDDCAADDDDDC"
+    ],
+    [
+      "hot nerd|Boss霸总",
+      "CABDDAAADDACDD"
+    ]
+  ]
+}

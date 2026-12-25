@@ -12,11 +12,15 @@ for i, line in enumerate(lines):
     if not match:
         continue
     opts = []
-    for text in lines[i + 2:i + 6]:
-        opt = re.match(r'^([A-D])\.\s*(.*?)\s*[（(](Se|Si|Ne|Ni|Te|Ti|Fe|Fi)[）)]\s*$', text)
+    count = 5 if int(match.group(1)) == 8 else 4
+    for n, text in enumerate(lines[i + 2:i + 2 + count]):
+        opt = re.match(r'^(?:([A-E])\.\s*)?(.*?)\s*[（(](Se|Si|Ne|Ni|Te|Ti|Fe|Fi|中立)[）)]\s*$', text)
         if not opt:
             raise ValueError(text)
-        opts.append({'letter': opt.group(1), 'text': opt.group(2), 'function': opt.group(3)})
+        letter = opt.group(1) or chr(ord('A') + n)
+        if letter != chr(ord('A') + n):
+            raise ValueError(text)
+        opts.append({'letter': letter, 'text': opt.group(2), 'function': None if opt.group(3) == '中立' else opt.group(3)})
     questions.append({'number': int(match.group(1)), 'priority': int(match.group(2)[1:]), 'text': lines[i+1], 'options': opts})
 assert len(questions) == 14 and [q['number'] for q in questions] == list(range(1, 15))
 

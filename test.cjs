@@ -3,30 +3,40 @@ const vm = require('vm');
 const assert = require('assert');
 const ctx = { window: {} };
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync('data.js', 'utf8'), ctx);
-vm.runInContext(fs.readFileSync('app.js', 'utf8'), ctx);
-const { questions, results } = ctx.window.SWTI_DATA;
-const { evaluate, auxFor } = ctx.window.SWTI_ENGINE;
-assert.equal(questions.length,14);
-assert.equal(results.length,16);
-const types = ['Se','Si','Ne','Ni','Te','Ti','Fe','Fi'];
-for (const type of types) assert.equal(questions.filter(q => q.options.some(o => o.function === type)).length,7);
-for (const r of results) {
-  assert.equal(auxFor(r.dominant,r.auxiliary),r.auxiliary);
-  assert.ok(r.name && r.story);
+vm.runInContext(fs.readFileSync('data.js','utf8'),ctx);
+vm.runInContext(fs.readFileSync('app.js','utf8'),ctx);
+const {questions,results}=ctx.window.SWTI_DATA;
+const {evaluate,compare,auxFor,tertiaryFor}=ctx.window.SWTI_ENGINE;
+const perception=['Se','Si','Ne','Ni'],judgement=['Te','Ti','Fe','Fi'],types=[...perception,...judgement];
+assert.equal(questions.length,14);assert.equal(results.length,16);
+assert.equal(questions[7].options.length,5);
+assert.equal(questions[7].options[4].text,'随缘，跟谁跳不是跳');
+assert.equal(questions[7].options[4].function,null);
+for(const t of types)assert.equal(questions.filter(q=>q.options.some(o=>o.function===t)).length,7);
+for(const r of results){assert.equal(auxFor(r.dominant,r.auxiliary),r.auxiliary);assert.ok(r.name&&r.story)}
+assert.throws(()=>evaluate(Array(14).fill(null)));assert.throws(()=>evaluate(Array(14)));assert.throws(()=>evaluate('AAAAAAAAAAAAAA'));
+assert.throws(()=>evaluate('EAAAAAAAAAAAAA'.split('')));
+let example=evaluate('BACAAABEB CABDC'.replaceAll(' ','').split(''));
+assert.equal(example.stats.Se.score,3);assert.equal(example.stats.Fe.score,3);
+assert.equal(example.stats.Se.valid,6);assert.equal(example.stats.Fe.valid,7);
+assert.equal(example.rows[0].dominant,'Se');
+assert(compare('Se','Fe',example.stats)>0);
+assert.equal(example.stats.Si.hits[2],0);assert.equal(example.stats.Se.hits[2],0);
+assert.equal(tertiaryFor('Fe','Ni'),'Se');assert.equal(tertiaryFor('Ne','Fi'),'Te');
+const scores={Se:{score:3,valid:7,hits:[1,0,1,0,1,0,0]},Fe:{score:3,valid:7,hits:[1,0,0,1,1,0,0]}};
+assert(compare('Se','Fe',scores)>0);
+let seed=1973,seen=new Set(),mixed=0,neutral=0;
+for(let n=0;n<50000;n++){
+ const answers=questions.map((q,i)=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;let letters=i===7?'ABCDE':'ABCD';return letters[(seed>>>16)%letters.length]});
+ const out=evaluate(answers),isNeutral=answers[7]==='E';
+ assert(out.rows.length>=1 && out.rows.length<=2);
+ assert.equal(Object.values(out.stats).reduce((sum,v)=>sum+v.score,0),isNeutral?13:14);
+ assert.equal(perception.reduce((sum,f)=>sum+out.stats[f].score,0),isNeutral?6:7);
+ assert.equal(judgement.reduce((sum,f)=>sum+out.stats[f].score,0),7);
+ assert(perception.every(f=>out.stats[f].valid===(isNeutral?6:7)));
+ assert(judgement.every(f=>out.stats[f].valid===7));
+ assert.equal(JSON.stringify(evaluate(answers)),JSON.stringify(out));
+ out.rows.forEach(r=>seen.add(r.name));if(out.rows.length>1)mixed++;if(isNeutral)neutral++;
 }
-assert.throws(() => evaluate(Array(14).fill(null)));
-let seed = 1973;
-const seen = new Set();
-let mixed = 0;
-for(let n=0;n<50000;n++) {
-  const answers=questions.map(() => { seed = (Math.imul(seed,1664525)+1013904223) >>> 0; return 'ABCD'[(seed >>> 16)%4]; });
-  const outcome=evaluate(answers);
-  assert.ok(outcome.rows.length >= 1 && outcome.rows.length <= 2);
-  assert.equal(Object.values(outcome.stats).reduce((a,b)=>a+b.score,0),14);
-  outcome.rows.forEach(r => seen.add(r.name));
-  if(outcome.rows.length > 1) mixed++;
-  assert.equal(JSON.stringify(evaluate(answers)), JSON.stringify(outcome));
-}
-assert.equal(seen.size,12,`Only reached ${seen.size} personas`);
-console.log(`Passed: 14 questions, 16 mappings, ${seen.size} result names, 50,000 answer sets; ${mixed} unresolved two-persona cases`);
+assert.equal(seen.size,12);
+console.log(`Passed: 14 questions, 16 mappings, ${seen.size} personas, 50,000 answer sets (${neutral} neutral), ${mixed} dual results`);

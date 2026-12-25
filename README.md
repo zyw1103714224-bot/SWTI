@@ -1,6 +1,6 @@
 # SWTI 摇摆舞人格测试
 
-静态网页项目，包含封面、14 题测试、结果展示、保存结果图片及重新测试。题目、选项、结果和计分映射保存在 `data.js`。
+静态网页项目，包含封面、14 题测试、图片形式的结果展示、长按或点击保存结果图片及重新测试。题目、选项、结果和计分映射保存在 `data.js`。计分遵循 `source/SWTI完整计分规则V2.0.docx`；第 8 题 E 为不计分的中立选项。
 
 ## 上传 GitHub 并部署
 
@@ -27,3 +27,9 @@
 - `update_stories.py`：根据 `source/Swing类型.xlsx` 更新 `data.js` 中的详细解读；需要安装 `openpyxl`。
 
 本项目为娱乐性质的人格测试。
+
+## 结果图片维护
+
+`posters/` 保存 12 种单人结果及可能出现的双结果图片，`poster-manifest.js` 将测试结果对应到图片。微信中点击保存按钮会提示长按结果图片保存；普通浏览器可点击按钮下载。
+
+如果修改结果文案、人物图片或结果页样式，需要重新生成图片：在项目目录运行 `node tools/prepare-posters.cjs`，然后运行 `python tools/poster-server.py`，使用宽度为 390 像素的浏览器打开 http://127.0.0.1:4182/tools/poster-builder.html 并点击生成。完成后运行 `node tools/verify-posters.cjs` 检查。若修改计分规则，请先运行 `node enumerate-cases.cjs` 更新结果组合，再重新生成并验证图片。

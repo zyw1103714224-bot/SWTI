@@ -3,41 +3,41 @@
   const perception = ['Se', 'Si', 'Ne', 'Ni'];
   const judgement = ['Te', 'Ti', 'Fe', 'Fi'];
   const funcs = [...perception, ...judgement];
-  const zero = () => Object.fromEntries(funcs.map(f => [f, {score: 0, hits: Array(7).fill(0)}]));
+  const zero = () => Object.fromEntries(funcs.map(f => [f, {score: 0, hits: Array(7).fill(0), valid:7}]));
   const compare = (a, b, stats) => {
-    if (stats[a].score !== stats[b].score) return stats[a].score - stats[b].score;
-    for (let p = 0; p < 7; p++) if (stats[a].hits[p] !== stats[b].hits[p]) return stats[a].hits[p] - stats[b].hits[p];
+    const left = stats[a].score * stats[b].valid;
+    const right = stats[b].score * stats[a].valid;
+    if (left !== right) return left - right;
+    for (let p=0;p<7;p++) if(stats[a].hits[p]!==stats[b].hits[p]) return stats[a].hits[p]-stats[b].hits[p];
     return 0;
   };
   const auxFor = (dominant, other) => other[0] + (dominant[1] === 'e' ? 'i' : 'e');
   const tertiaryFor = (dominant, aux) => ({S:'N',N:'S',T:'F',F:'T'}[aux[0]]) + dominant[1];
   const rowFor = (dominant, other) => results.find(r => r.dominant === dominant && r.auxiliary === auxFor(dominant, other));
   function evaluate(answers) {
-    if (answers.length !== 14 || answers.some((a, i) => !questions[i].options.some(o => o.letter === a))) throw new Error('请完成所有题目');
-    const stats = zero();
-    questions.forEach((q, i) => { const f = q.options.find(o => o.letter === answers[i]).function; stats[f].score++; stats[f].hits[q.priority] = 1; });
-    const topByScore = group => { const max = Math.max(...group.map(f => stats[f].score)); return group.filter(f => stats[f].score === max); };
-    const ps = topByScore(perception), js = topByScore(judgement);
-    const possible = [];
-    for (const p of ps) for (const j of js) {
-      if (stats[p].score >= stats[j].score) possible.push(rowFor(p,j));
-      if (stats[j].score >= stats[p].score) possible.push(rowFor(j,p));
-    }
-    if (possible.some(x => !x)) throw new Error('结果映射不完整');
-    const names = [...new Set(possible.map(x => x.name))];
-    if (names.length === 1) return { rows:[possible[0]], stats, samePersona:true };
-    const best = group => [...group].sort((a,b) => compare(b,a,stats))[0];
-    const p = best(perception), j = best(judgement);
-    let c = compare(p,j,stats);
-    if (c === 0) c = compare(auxFor(p,j),auxFor(j,p),stats);
-    if (c === 0) c = compare(tertiaryFor(p,auxFor(p,j)),tertiaryFor(j,auxFor(j,p)),stats);
-    const finalists = c > 0 ? [rowFor(p,j)] : c < 0 ? [rowFor(j,p)] : [rowFor(p,j), rowFor(j,p)];
-    return { rows:finalists.filter((r,i,a) => a.findIndex(x => x.name === r.name) === i), stats, samePersona:false };
+    if (!Array.isArray(answers) || answers.length!==questions.length || questions.some((q,i)=>!q.options.some(o=>o.letter===answers[i]))) throw new Error('请完成所有题目');
+    const stats=zero();
+    if(answers[7]==='E') perception.forEach(f=>{stats[f].valid=6});
+    questions.forEach((q,i)=>{
+      const f=q.options.find(o=>o.letter===answers[i]).function;
+      if(f===null) return;
+      if(!stats[f]) throw new Error('题目维度配置有误');
+      stats[f].score++;stats[f].hits[q.priority]=1;
+    });
+    const best = group => [...group].sort((a,b)=>compare(b,a,stats))[0];
+    const p=best(perception), j=best(judgement);
+    let c=compare(p,j,stats);
+    if(c===0) c=compare(auxFor(p,j),auxFor(j,p),stats);
+    if(c===0) c=compare(tertiaryFor(p,auxFor(p,j)),tertiaryFor(j,auxFor(j,p)),stats);
+    const finalists=c>0?[rowFor(p,j)]:c<0?[rowFor(j,p)]:[rowFor(p,j),rowFor(j,p)];
+    if(finalists.some(r=>!r))throw new Error('结果映射不完整');
+    const rows=finalists.filter((r,i,a)=>a.findIndex(x=>x.name===r.name)===i);
+    return {rows,stats,samePersona:finalists.length>1 && rows.length===1};
   }
   window.SWTI_ENGINE = {evaluate, compare, auxFor, tertiaryFor};
   if (typeof document === 'undefined') return;
   const root = document.querySelector('#app');
-  let answers = Array(14).fill(null), current = 0, timer;
+  let answers = Array(14).fill(null), current = 0, timer, posterUrl = null, posterTask = null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   function focusTop() { window.scrollTo({top:0, behavior:'auto'}); root.focus({preventScroll:true}); }
   function filmStrip(color) { const frames=Array.from({length:12},(_,i)=>`<div class="film-frame"><img src="portraits/${i+1}.png" alt=""></div>`).join(''); return `<div class="film-layer ${color?'film-color':'film-mono'}"><div class="film-track"><div class="film-set">${frames}</div><div class="film-set">${frames}</div></div></div>`; }
@@ -93,29 +93,37 @@
     const colors=portraitFor(r.name) || [0,'#dbc3a5','#c5d0b8'];
     return `<article class="result-card" style="--persona-a:${colors[1]};--persona-b:${colors[2]}"><div class="result-kicker"><span>测试结果</span></div><p class="result-intro">你是摇摆舞圈子中的</p><div class="result-hero ${english?'has-english':'chinese-only'}">${english?`<h1 class="result-english">${esc(english)}</h1>`:''}<div class="hero-figure ${chinese?'has-chinese':''}">${portrait(r.name)}${chinese?`<div class="chinese-name"><span class="name-ornament" aria-hidden="true"><i>✦</i></span><${english?'h2':'h1'} class="result-chinese">${esc(chinese)}</${english?'h2':'h1'}><span class="name-ornament" aria-hidden="true"><i>✦</i></span></div>`:''}</div></div><p class="result-summary">「${esc(r.summary)}」</p><div class="tags">${tags}</div><div class="partner"><div><span>最合拍的舞伴是</span><strong>${esc(partnerName)}</strong></div>${portrait(r.partner,true)}</div><div class="result-story">${esc(r.story)}</div></article>`;
   }
+  const posterFiles = window.SWTI_POSTERS || {};
   function showResults() {
     const result=evaluate(answers);
     document.body.className = 'result-page';
-    root.innerHTML=`<section class="results"><div id="result-capture">${result.rows.map(card).join('')}<footer>基于荣格八维人格理论分析</footer></div><div class="result-actions"><button id="save-result">保存结果为图片</button><button id="restart">再测一次</button></div></section>`;
-    document.querySelector('#restart').onclick = () => { answers=Array(14).fill(null); current=0; renderQuestion(); };
+    root.innerHTML=`<section class="results"><div id="result-capture">${result.rows.map(card).join('')}</div><div class="poster-view" hidden><img class="poster-image" alt="SWTI 测试结果，可长按保存"></div><footer>基于荣格八维人格理论分析</footer><div class="result-actions"><button id="save-result">保存结果为图片</button><button id="restart">再测一次</button></div></section>`;
+    document.querySelector('#restart').onclick = () => { if(posterUrl && posterUrl.startsWith('blob:')) URL.revokeObjectURL(posterUrl); posterUrl=null;posterTask=null;answers=Array(14).fill(null); current=0; renderQuestion(); };
     document.querySelector('#save-result').onclick = saveResult;
     fitResultHeadlines();
     focusTop();
+    const capture=document.querySelector('#result-capture');
+    const path=posterFiles[result.rows.map(row=>row.name).join('|')];
+    if(path){
+      const view=document.querySelector('.poster-view'),img=view.querySelector('img');
+      posterTask=new Promise(resolve=>{
+        img.onload=()=>{if(!capture.isConnected){resolve(null);return}posterUrl=img.src;view.hidden=false;capture.hidden=true;resolve(posterUrl)};
+        img.onerror=()=>{if(!capture.isConnected){resolve(null);return}makePoster(capture).then(resolve)};
+        img.src=path;
+      });
+    }else posterTask=makePoster(capture);
   }
-  async function saveResult() {
-    const button=document.querySelector('#save-result');
-    button.disabled=true;
+  async function makePoster(capture) {
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      const capture=document.querySelector('#result-capture');
       await Promise.all(Array.from(capture.querySelectorAll('img')).map(img => img.decode ? img.decode().catch(()=>{}) : Promise.resolve()));
       const canvas=await html2canvas(capture, {
-        backgroundColor:'#eee7de',scale:Math.min(2, window.devicePixelRatio || 1),useCORS:true,
+        backgroundColor:'#eee7de',scale:2,useCORS:true,
         onclone: doc => {
           const style=doc.createElement('style');
           style.textContent='.result-card::before{display:none!important}.result-card{background-image:none!important;background-color:#f3e9df!important}.result-card *{animation:none!important}';
           doc.head.appendChild(style);
-          const original=document.querySelectorAll('#result-capture .result-card');
+          const original=capture.querySelectorAll('.result-card');
           doc.querySelectorAll('#result-capture .result-card').forEach((item,i)=>{
             const actual=original[i], a=getComputedStyle(actual).getPropertyValue('--persona-a').trim(), b=getComputedStyle(actual).getPropertyValue('--persona-b').trim();
             const bg=doc.createElement('canvas'); bg.width=600;bg.height=800; const ctx=bg.getContext('2d');
@@ -127,9 +135,26 @@
           });
         }
       });
-      const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('无法生成图片')),'image/png')); const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='SWTI测试结果.png';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-    } catch(error) { console.error('保存结果失败',error); alert('保存失败，请重试。'); }
-    finally {button.disabled=false;}
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('无法生成图片')),'image/png'));
+      if(!capture.isConnected) return null;
+      const url=URL.createObjectURL(blob);posterUrl=url;
+      const view=document.querySelector('.poster-view');view.querySelector('img').src=url;view.hidden=false;capture.hidden=true;
+      return url;
+    } catch(error) {console.error('结果图片生成失败',error);return null;}
+  }
+  async function saveResult() {
+    const button=document.querySelector('#save-result');button.disabled=true;
+    try {
+      const url=posterUrl || await posterTask;
+      if(!url) throw new Error('图片生成失败');
+      if(/MicroMessenger/i.test(navigator.userAgent)){
+        const img=document.querySelector('.poster-image');img.scrollIntoView({behavior:'smooth',block:'center'});
+        let tip=document.querySelector('.save-hint');if(!tip){tip=document.createElement('div');tip.className='save-hint';tip.setAttribute('role','status');document.body.appendChild(tip)}
+        tip.textContent='请长按结果图片，选择保存到手机';tip.classList.add('show');clearTimeout(window.swtiSaveHintTimer);window.swtiSaveHintTimer=setTimeout(()=>tip.classList.remove('show'),5000);return;
+      }
+      const link=document.createElement('a');link.href=url;link.download='SWTI测试结果.png';document.body.appendChild(link);link.click();link.remove();
+    } catch(error) {console.error('保存结果失败',error);alert('保存失败，请重试。');}
+    finally {if(button.isConnected)button.disabled=false;}
   }
   function fitResultHeadlines() {
     document.querySelectorAll('.result-english').forEach(el => {
@@ -141,3 +166,4 @@
   window.addEventListener('resize',fitResultHeadlines);
   landing();
 })();
+
