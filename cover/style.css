@@ -29,3 +29,4 @@ main:before,main:after{content:"";position:absolute;top:0;left:0;width:calc(50% 
 .film{top:34%;z-index:2}.film:before,.film:after{background-position:var(--move,0px) center}
 @media(max-width:500px){.party{height:min(23%,48vw)}.film{transform:translate(-50%,-50%) rotate(-4deg)}}
 @media(max-height:630px){section{top:50%}section p{margin:1.6svh 0 3svh}footer{bottom:2%}}
+.entertainment-note{display:block;margin-top:1.5svh;font-size:12px;letter-spacing:.1em;opacity:.68}
