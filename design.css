@@ -52,3 +52,10 @@
 #result-capture,.poster-view{width:min(760px,100%);margin:0 auto}.poster-view[hidden],#result-capture[hidden]{display:none}.poster-image{display:block;width:100%;height:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 .option:nth-child(5){background:#e4ddd1}
 .save-hint{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:99;padding:12px 20px;background:#394437ed;color:#fff9ef;border-radius:24px;white-space:nowrap;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}.save-hint.show{opacity:1;transform:translate(-50%,0)}
+
+/* A portrait-format poster and a centered Chinese name. */
+#result-capture,.poster-view{width:min(390px,100%);margin-inline:auto}
+.chinese-name{justify-self:center;text-align:center}
+.hero-figure.has-chinese .result-chinese{align-self:center;text-align:center}
+.poster-hint{text-align:center;margin:18px auto 0;color:#786e69;font-size:13px;letter-spacing:.05em}
+.result-actions button#restart{background:transparent;color:#586752}
